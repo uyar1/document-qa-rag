@@ -1,9 +1,12 @@
+from dotenv import load_dotenv
+load_dotenv()
+
 import os
 
 from langchain_community.document_loaders import PyPDFLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import Chroma
-from langchain_openai import OpenAIEmbeddings
+from langchain_community.embeddings import HuggingFaceEmbeddings
 import anthropic
 import tempfile
 
@@ -17,8 +20,7 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 # ---------------------------------------------------------------------------
 # Vector store (persistent)
 # ---------------------------------------------------------------------------
-embeddings = OpenAIEmbeddings(openai_api_key=OPENAI_API_KEY)
-
+embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 vectorstore = Chroma(
     collection_name="documents",
     embedding_function=embeddings,
@@ -83,7 +85,7 @@ def query_documents(question: str, top_k: int = 5) -> dict:
 
     # Query Claude
     message = llm_client.messages.create(
-        model="claude-sonnet-4-20250514",
+        model="claude-sonnet-4-6",
         max_tokens=1024,
         messages=[
             {
