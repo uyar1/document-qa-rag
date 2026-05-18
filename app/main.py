@@ -1,5 +1,7 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from app.rag import ingest_pdf, query_documents
@@ -17,6 +19,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
 
 class QueryRequest(BaseModel):
     question: str
@@ -29,23 +33,19 @@ class QueryResponse(BaseModel):
 
 @app.get("/")
 async def root():
-    return {"status": "ok", "message": "Document Q&A API is running."}
+    return FileResponse("static/index.html")
 
 
 @app.post("/upload")
 async def upload_document(file: UploadFile = File(...)):
-    """Upload a PDF document for indexing."""
     if not file.filename.endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are supported.")
-
     content = await file.read()
     num_chunks = ingest_pdf(content, file.filename)
-
     return {"message": f"Indexed {file.filename}", "chunks": num_chunks}
 
 
 @app.post("/query", response_model=QueryResponse)
 async def query(request: QueryRequest):
-    """Ask a question about uploaded documents."""
     result = query_documents(request.question)
     return result
